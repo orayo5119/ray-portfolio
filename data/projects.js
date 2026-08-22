@@ -116,3 +116,9 @@ window.TAGS = [
   "e-commerce","mobile","motion","10+ years","accessibility",
   "cross-border","fintech","ai tooling","storytelling"
 ];
+
+// Works-section tags — edit freely
+window.WORK_TAGS = [
+  "precision","art","branding","craft","systems",
+  "detail","rhythm","clarity","form","contrast"
+];

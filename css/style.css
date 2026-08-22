@@ -125,6 +125,8 @@ img, video { display: block; max-width: 100%; }
   grid-template-columns: 1fr 1fr; align-items: end;
   padding: 160px var(--gutter) 80px; gap: 40px;
 }
+#workTags line { stroke: #fff; stroke-opacity: .3; }
+#workTags .tag { color: rgba(255,255,255,.85); }
 .index-head .label { color: rgba(255,255,255,.65); }
 .index-head h2 {
   font-family: var(--display); font-weight: 700; margin: 12px 0 0;

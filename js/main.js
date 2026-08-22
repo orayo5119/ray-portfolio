@@ -20,32 +20,35 @@ window.makeVid = makeVid;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mobile = matchMedia("(max-width: 820px)").matches;
 
-  /* ── Hero tags on leader lines ── */
-  const tagsHost = document.getElementById("tags");
-  if (tagsHost) {
+  /* ── Tag cloud: labels on leader lines converging on a heading ──
+     `place` returns each tag's position; lines are drawn back to the
+     heading's edge along the direction the tag actually sits in. */
+  function tagCloud(host, anchor, tags, place) {
+    if (!host || !anchor || !tags.length) return;
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
-    tagsHost.appendChild(svg);
-    const tags = window.TAGS || [];
+    host.appendChild(svg);
     const nodes = [];
 
     function layout() {
       svg.innerHTML = "";
-      tagsHost.querySelectorAll(".tag").forEach(n => n.remove());
+      host.querySelectorAll(".tag").forEach(n => n.remove());
       nodes.length = 0;
-      const W = tagsHost.clientWidth, H = tagsHost.clientHeight;
-      const name = document.querySelector(".hero-name").getBoundingClientRect();
-      const heroTop = tagsHost.getBoundingClientRect().top;
-      const cx = name.left + name.width / 2, cy = name.top - heroTop + name.height / 2;
-      const rx = name.width / 2, ry = name.height / 2;
+      const hostBox = host.getBoundingClientRect(), box = anchor.getBoundingClientRect();
+      const ctx = {
+        W: host.clientWidth, H: host.clientHeight,
+        cx: box.left - hostBox.left + box.width / 2,
+        cy: box.top - hostBox.top + box.height / 2,
+        rx: box.width / 2, ry: box.height / 2,
+        n: tags.length
+      };
 
       tags.forEach((t, i) => {
-        // spread tags around an ellipse larger than the name, skipping the very top/bottom
-        const a = (i / tags.length) * Math.PI * 2 + 0.35;
-        const px = cx + Math.cos(a) * (rx + W * 0.12 + (i % 3) * W * 0.04);
-        const py = cy + Math.sin(a) * (ry + H * 0.16 + (i % 2) * H * 0.06);
-        // anchor on the name's edge
-        const ax = cx + Math.cos(a) * rx * 0.92, ay = cy + Math.sin(a) * ry * 0.92;
+        const { px, py } = place(i, ctx);
+        // meet the heading's edge on the ray pointing at this tag
+        const ang = Math.atan2(py - ctx.cy, px - ctx.cx);
+        const ax = ctx.cx + Math.cos(ang) * ctx.rx * 0.92;
+        const ay = ctx.cy + Math.sin(ang) * ctx.ry * 0.92;
 
         const line = document.createElementNS(svgNS, "line");
         line.setAttribute("x1", ax); line.setAttribute("y1", ay);
@@ -55,7 +58,7 @@ window.makeVid = makeVid;
         const span = document.createElement("span");
         span.className = "tag"; span.textContent = t;
         span.style.left = px + "px"; span.style.top = py + "px";
-        tagsHost.appendChild(span);
+        host.appendChild(span);
         nodes.push({ line, span, px, py });
       });
     }
@@ -75,6 +78,27 @@ window.makeVid = makeVid;
       });
     }
   }
+
+  // hero: a full ring around the centred name
+  tagCloud(document.getElementById("tags"), document.querySelector(".hero-name"), window.TAGS || [],
+    (i, c) => {
+      const a = (i / c.n) * Math.PI * 2 + 0.35;
+      return {
+        px: c.cx + Math.cos(a) * (c.rx + c.W * 0.12 + (i % 3) * c.W * 0.04),
+        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.16 + (i % 2) * c.H * 0.06)
+      };
+    });
+
+  // works: heading sits bottom-left and the list owns the right column,
+  // so fan the tags up over the open space above the heading only
+  tagCloud(document.getElementById("workTags"), document.getElementById("worksHeading"), window.WORK_TAGS || [],
+    (i, c) => {
+      const a = Math.PI * 1.12 + (i / (c.n - 1)) * Math.PI * 0.76;
+      return {
+        px: c.cx + Math.cos(a) * c.rx * 0.88,
+        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.24 + (i % 2) * c.H * 0.06)
+      };
+    });
 
   /* ── Dive: scale the frame until it fills the viewport ── */
   const frame = document.getElementById("diveFrame");
