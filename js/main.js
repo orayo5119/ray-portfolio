@@ -21,21 +21,27 @@ window.makeVid = makeVid;
   const mobile = matchMedia("(max-width: 820px)").matches;
 
   /* ── Tag cloud: labels on leader lines converging on a heading ──
-     `place` returns each tag's position; lines are drawn back to the
-     heading's edge along the direction the tag actually sits in. */
+     `place` returns each tag's home position. Tags then wander around
+     home continuously and gravitate toward the cursor (Synapser-style);
+     lines are redrawn every frame from the heading's edge to the tag. */
+  const pointer = { x: -1e4, y: -1e4 };
+  addEventListener("pointermove", e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+  addEventListener("pointerleave", () => { pointer.x = -1e4; pointer.y = -1e4; });
+
   function tagCloud(host, anchor, tags, place) {
     if (!host || !anchor || !tags.length) return;
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     host.appendChild(svg);
     const nodes = [];
+    let ctx = null;
 
     function layout() {
       svg.innerHTML = "";
       host.querySelectorAll(".tag").forEach(n => n.remove());
       nodes.length = 0;
       const hostBox = host.getBoundingClientRect(), box = anchor.getBoundingClientRect();
-      const ctx = {
+      ctx = {
         W: host.clientWidth, H: host.clientHeight,
         cx: box.left - hostBox.left + box.width / 2,
         cy: box.top - hostBox.top + box.height / 2,
@@ -45,38 +51,69 @@ window.makeVid = makeVid;
 
       tags.forEach((t, i) => {
         const { px, py } = place(i, ctx);
-        // meet the heading's edge on the ray pointing at this tag
-        const ang = Math.atan2(py - ctx.cy, px - ctx.cx);
-        const ax = ctx.cx + Math.cos(ang) * ctx.rx * 0.92;
-        const ay = ctx.cy + Math.sin(ang) * ctx.ry * 0.92;
-
         const line = document.createElementNS(svgNS, "line");
-        line.setAttribute("x1", ax); line.setAttribute("y1", ay);
-        line.setAttribute("x2", px); line.setAttribute("y2", py);
         svg.appendChild(line);
-
         const span = document.createElement("span");
         span.className = "tag"; span.textContent = t;
-        span.style.left = px + "px"; span.style.top = py + "px";
         host.appendChild(span);
-        nodes.push({ line, span, px, py });
+        // wander phases/speeds vary per tag so the drift looks organic
+        nodes.push({
+          line, span, hx: px, hy: py, x: px, y: py,
+          p1: i * 2.399, p2: i * 1.731 + 1.2,
+          s1: 0.11 + (i % 5) * 0.017, s2: 0.09 + (i % 7) * 0.013
+        });
+        draw(nodes[nodes.length - 1]);
       });
     }
+
+    function draw(n) {
+      // leader line meets the heading's edge on the ray toward the tag
+      const ang = Math.atan2(n.y - ctx.cy, n.x - ctx.cx);
+      n.line.setAttribute("x1", ctx.cx + Math.cos(ang) * ctx.rx * 0.92);
+      n.line.setAttribute("y1", ctx.cy + Math.sin(ang) * ctx.ry * 0.92);
+      n.line.setAttribute("x2", n.x); n.line.setAttribute("y2", n.y);
+      n.span.style.left = n.x + "px"; n.span.style.top = n.y + "px";
+    }
+
     layout();
     addEventListener("resize", layout);
+    if (reduce || mobile) return;
 
-    // subtle parallax on pointer
-    if (!reduce && !mobile) {
-      addEventListener("pointermove", e => {
-        const dx = (e.clientX / innerWidth - 0.5), dy = (e.clientY / innerHeight - 0.5);
-        nodes.forEach((n, i) => {
-          const k = 6 + (i % 4) * 4;
-          const x = n.px + dx * k, y = n.py + dy * k;
-          n.span.style.left = x + "px"; n.span.style.top = y + "px";
-          n.line.setAttribute("x2", x); n.line.setAttribute("y2", y);
-        });
+    const AMP = 0.055;      // wander amplitude, fraction of host size
+    const PULL_R = 300;     // cursor influence radius (px)
+    const PULL = 0.8;       // how close attracted tags get to the cursor
+    let running = false;
+
+    function tick(now) {
+      const t = now / 1000;
+      const hostBox = host.getBoundingClientRect();
+      // sleep while off-screen
+      if (hostBox.bottom < 0 || hostBox.top > innerHeight) { running = false; return; }
+      const mx = pointer.x - hostBox.left, my = pointer.y - hostBox.top;
+
+      nodes.forEach(n => {
+        // slow figure-eight wander around home
+        let tx = n.hx + Math.sin(t * n.s1 * 2 * Math.PI + n.p1) * ctx.W * AMP
+                      + Math.sin(t * n.s2 * 3.1 + n.p2) * ctx.W * AMP * 0.4;
+        let ty = n.hy + Math.cos(t * n.s2 * 2 * Math.PI + n.p2) * ctx.H * AMP
+                      + Math.cos(t * n.s1 * 2.3 + n.p1) * ctx.H * AMP * 0.4;
+        // cursor gravity: nearer tags are pulled harder
+        const dx = mx - tx, dy = my - ty, d = Math.hypot(dx, dy);
+        if (d < PULL_R) {
+          const k = (1 - d / PULL_R) ** 2 * PULL;
+          tx += dx * k; ty += dy * k;
+        }
+        // ease toward target for organic lag
+        n.x += (tx - n.x) * 0.045;
+        n.y += (ty - n.y) * 0.045;
+        draw(n);
       });
+      requestAnimationFrame(tick);
     }
+
+    function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
+    wake();
+    addEventListener("scroll", wake, { passive: true });
   }
 
   // hero: a full ring around the centred name
