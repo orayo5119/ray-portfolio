@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ray Lin — Senior UX Designer</title>
+  <meta name="description" content="Ray Lin, Senior UX Designer. Ten years turning complex business problems into product features people trust." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <header class="bar">
+    <a class="wordmark" href="index.html">Ray Lin</a>
+    <nav>
+      <a href="#works">Works</a>
+      <a href="mailto:orayo5119@gmail.com">Email</a>
+    </nav>
+  </header>
+
+  <!-- 1 · Hero -->
+  <section class="hero" id="hero">
+    <div class="tags" id="tags" aria-hidden="true"></div>
+    <h1 class="hero-name">RAY LIN</h1>
+    <p class="hero-sub">Senior UX Designer. Ten years turning complex business problems into product features people trust.</p>
+    <div class="scroll-hint label">Scroll to explore</div>
+  </section>
+
+  <!-- 2 · Dive: frame scales up until it fills the screen -->
+  <section class="dive" id="dive">
+    <div class="dive-stage">
+      <div class="dive-frame" id="diveFrame">
+        <div class="vid is-placeholder" style="--c1:#5b4be0;--c2:#b8a4f5"></div>
+        <div class="dive-title">Ray's works</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Project index -->
+  <section class="index" id="works">
+    <div class="index-bg" id="indexBg"></div>
+    <div class="index-inner">
+      <div class="index-head">
+        <div class="label">Selected work · 2021 – 2026</div>
+        <h2>Works</h2>
+      </div>
+      <ul class="index-list" id="indexList"></ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>Ray Lin · Rogers, AR</span>
+    <a href="mailto:orayo5119@gmail.com">orayo5119@gmail.com</a>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="data/projects.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
