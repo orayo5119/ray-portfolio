@@ -29,12 +29,17 @@ window.makeVid = makeVid;
   addEventListener("pointerleave", () => { pointer.x = -1e4; pointer.y = -1e4; });
 
   function tagCloud(host, anchor, tags, place) {
-    if (!host || !anchor || !tags.length) return;
+    // accept a flat array or {group: [tags]} — flatten to {t, g} items
+    const items = Array.isArray(tags)
+      ? tags.map(t => ({ t, g: null }))
+      : Object.entries(tags).flatMap(([g, arr]) => arr.map(t => ({ t, g })));
+    if (!host || !anchor || !items.length) return;
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     host.appendChild(svg);
     const nodes = [];
     let ctx = null;
+    let hot = null; // hovered node: its group gathers around it
 
     function layout() {
       svg.innerHTML = "";
@@ -46,23 +51,44 @@ window.makeVid = makeVid;
         cx: box.left - hostBox.left + box.width / 2,
         cy: box.top - hostBox.top + box.height / 2,
         rx: box.width / 2, ry: box.height / 2,
-        n: tags.length
+        n: items.length
       };
 
-      tags.forEach((t, i) => {
-        const { px, py } = place(i, ctx);
+      items.forEach(({ t, g }, i) => {
         const line = document.createElementNS(svgNS, "line");
         svg.appendChild(line);
         const span = document.createElement("span");
         span.className = "tag"; span.textContent = t;
         host.appendChild(span);
+        const { px, py } = place(i, ctx);
         // wander phases/speeds vary per tag so the drift looks organic
-        nodes.push({
-          line, span, hx: px, hy: py, x: px, y: py,
+        const node = {
+          line, span, g, hx: px, hy: py, x: px, y: py,
           p1: i * 2.399, p2: i * 1.731 + 1.2,
           s1: 0.11 + (i % 5) * 0.017, s2: 0.09 + (i % 7) * 0.013
-        });
-        draw(nodes[nodes.length - 1]);
+        };
+        nodes.push(node);
+        draw(node);
+
+        // hovering a tag gathers its group around it and mutes the rest
+        if (g && !reduce && !mobile) {
+          span.addEventListener("mouseenter", () => {
+            hot = node; node.fx = node.x; node.fy = node.y; // freeze the gather point
+            host.classList.add("has-hot");
+            span.classList.add("hot");
+            nodes.forEach(n => {
+              const out = n.g !== node.g;
+              n.span.classList.toggle("mute", out);
+              n.line.classList.toggle("mute", out);
+            });
+          });
+          span.addEventListener("mouseleave", () => {
+            hot = null;
+            host.classList.remove("has-hot");
+            span.classList.remove("hot");
+            nodes.forEach(n => { n.span.classList.remove("mute"); n.line.classList.remove("mute"); });
+          });
+        }
       });
     }
 
@@ -91,21 +117,40 @@ window.makeVid = makeVid;
       if (hostBox.bottom < 0 || hostBox.top > innerHeight) { running = false; return; }
       const mx = pointer.x - hostBox.left, my = pointer.y - hostBox.top;
 
+      const kin = hot ? nodes.filter(n => n !== hot && n.g === hot.g) : null;
+
       nodes.forEach(n => {
-        // slow figure-eight wander around home
-        let tx = n.hx + Math.sin(t * n.s1 * 2 * Math.PI + n.p1) * ctx.W * AMP
-                      + Math.sin(t * n.s2 * 3.1 + n.p2) * ctx.W * AMP * 0.4;
-        let ty = n.hy + Math.cos(t * n.s2 * 2 * Math.PI + n.p2) * ctx.H * AMP
-                      + Math.cos(t * n.s1 * 2.3 + n.p1) * ctx.H * AMP * 0.4;
-        // cursor gravity: nearer tags are pulled harder
-        const dx = mx - tx, dy = my - ty, d = Math.hypot(dx, dy);
-        if (d < PULL_R) {
-          const k = (1 - d / PULL_R) ** 2 * PULL;
-          tx += dx * k; ty += dy * k;
+        let tx, ty, ease = 0.045;
+
+        if (hot && n === hot) {
+          // hovered tag holds still so its group has a stable point to gather on
+          tx = hot.fx; ty = hot.fy; ease = 0.12;
+        } else if (hot && n.g === hot.g) {
+          // group-mates ring up around the hovered tag, breathing slightly
+          const idx = kin.indexOf(n);
+          const a = (idx / kin.length) * Math.PI * 2 - Math.PI / 2 + Math.sin(t * 0.4 + idx) * 0.12;
+          const r = 78 + (idx % 2) * 26;
+          tx = hot.fx + Math.cos(a) * r * 1.35; // wider than tall: labels are wide
+          ty = hot.fy + Math.sin(a) * r * 0.75;
+          ease = 0.09;
+        } else {
+          // slow figure-eight wander around home
+          tx = n.hx + Math.sin(t * n.s1 * 2 * Math.PI + n.p1) * ctx.W * AMP
+                    + Math.sin(t * n.s2 * 3.1 + n.p2) * ctx.W * AMP * 0.4;
+          ty = n.hy + Math.cos(t * n.s2 * 2 * Math.PI + n.p2) * ctx.H * AMP
+                    + Math.cos(t * n.s1 * 2.3 + n.p1) * ctx.H * AMP * 0.4;
+          // cursor gravity: nearer tags are pulled harder (off while a group is gathered)
+          if (!hot) {
+            const dx = mx - tx, dy = my - ty, d = Math.hypot(dx, dy);
+            if (d < PULL_R) {
+              const k = (1 - d / PULL_R) ** 2 * PULL;
+              tx += dx * k; ty += dy * k;
+            }
+          }
         }
         // ease toward target for organic lag
-        n.x += (tx - n.x) * 0.045;
-        n.y += (ty - n.y) * 0.045;
+        n.x += (tx - n.x) * ease;
+        n.y += (ty - n.y) * ease;
         draw(n);
       });
       requestAnimationFrame(tick);

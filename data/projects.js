@@ -110,15 +110,17 @@ window.PROJECTS = [
   }
 ];
 
-// Hero tags — edit freely
-window.TAGS = [
-  "ux strategy","research","prototyping","design systems","payments",
-  "e-commerce","mobile","motion","10+ years","accessibility",
-  "cross-border","fintech","ai tooling","storytelling"
-];
+// Hero tags, grouped by theme — hovering one tag gathers its group.
+// Edit freely: rename groups, move tags between them, add new ones.
+window.TAGS = {
+  process: ["ux strategy", "research", "prototyping", "storytelling"],
+  fintech: ["payments", "fintech", "cross-border", "e-commerce"],
+  craft:   ["design systems", "motion", "accessibility", "mobile", "ai tooling", "10+ years"]
+};
 
-// Works-section tags — edit freely
-window.WORK_TAGS = [
-  "precision","art","branding","craft","systems",
-  "detail","rhythm","clarity","form","contrast"
-];
+// Works-section tags — same grouped format
+window.WORK_TAGS = {
+  form:   ["precision", "craft", "detail", "form"],
+  visual: ["art", "branding", "contrast", "clarity"],
+  rhythm: ["systems", "rhythm"]
+};

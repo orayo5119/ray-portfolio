@@ -84,12 +84,18 @@ img, video { display: block; max-width: 100%; }
 }
 .tags { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .tags svg { width: 100%; height: 100%; }
-.tags line { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; }
+.tags line { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; transition: stroke-opacity .35s; }
 .tag {
   position: absolute; transform: translate(-50%, -50%);
   font-style: italic; font-size: clamp(13px, 1.2vw, 18px);
   color: var(--ink); white-space: nowrap;
+  pointer-events: auto; cursor: default;
+  transition: opacity .35s;
 }
+/* hovering a tag gathers its group; everything else recedes */
+.tag.hot { font-weight: 600; }
+.tags .tag.mute { opacity: .15; }
+.tags line.mute { stroke-opacity: .08; }
 
 /* ───────────── Dive (zoom) ───────────── */
 .dive { position: relative; height: 220vh; }
@@ -126,6 +132,7 @@ img, video { display: block; max-width: 100%; }
   padding: 160px var(--gutter) 80px; gap: 40px;
 }
 #workTags line { stroke: #fff; stroke-opacity: .3; }
+#workTags line.mute { stroke-opacity: .08; }
 #workTags .tag { color: rgba(255,255,255,.85); }
 .index-head .label { color: rgba(255,255,255,.65); }
 .index-head h2 {
