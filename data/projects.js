@@ -93,7 +93,7 @@ window.PROJECTS = [
   { slug: "walmart", name: "Walmart", year: "2026", role: "Senior UX Designer", line: "In progress. Case study to come.", hue: "#2D3BD6", did: ["Design", "Research"], steps: [], story: [] }
 ];
 
-// Simple work history. Years are the project years until Ray adds exact dates.
+// Simple work history, years only.
 window.EXPERIENCE = [
   { place: "Walmart", role: "Senior UX Designer", when: "2026" },
   { place: "Mercari", role: "Senior UX Designer", when: "2024", slug: "mercari" },

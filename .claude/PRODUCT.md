@@ -7,11 +7,12 @@ Taken from the site itself. Ray: correct anything that is wrong.
 - **Main visitor:** hiring managers (Ray, 24 Dec 2026). They skim, look for proof, then email.
 - **Lead result:** $22M+ is the yearly revenue of Mercari Cross Border itself (confirmed by Ray, 24 Dec 2026).
 - **Length:** short on purpose. Ray explains the detail in interviews, so pages show the problem, the main decision and the result.
+- **Experience list:** years only, no exact dates (Ray, 24 Dec 2026).
+- **Results:** Ray can share results publicly for Amazon Pay, Cathay and Waitable. The numbers themselves are still to come.
 - **Contact:** email link.
 
 ## Still to confirm with Ray
 
 - Résumé and LinkedIn links, if Ray wants them on the site.
-- Exact job dates. The experience list uses project years for now.
 - Which project matters most. The order is currently newest first.
 - What may be shown publicly for each employer, Walmart above all.
