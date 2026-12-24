@@ -55,7 +55,7 @@ const overflow = p => p.evaluate(() => [...document.querySelectorAll("body *")].
   const b = e.getBoundingClientRect();
   if (!b.width || b.right <= document.documentElement.clientWidth + 1) return false;
   for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).overflowX !== "visible") return false;
-  return getComputedStyle(e).position !== "fixed" && !e.closest(".index-bg");
+  return getComputedStyle(e).position !== "fixed";
 }).map(e => e.className || e.tagName).slice(0, 4));
 
 async function run(mode, opts) {
@@ -100,7 +100,7 @@ async function run(mode, opts) {
   // tags on screen and off the text; sampled over time on desktop because they drift
   const stray = () => home.evaluate(() => {
     const box = e => e.getBoundingClientRect(), W = document.documentElement.clientWidth, bad = new Set();
-    for (const [cloud, texts] of [["#tags", [".hero-sub", ".hero-cta"]], ["#workTags", ["#worksHeading", "#indexList"]]])
+    for (const [cloud, texts] of [["#tags", [".hero-sub", ".hero-cta"]]])
       document.querySelectorAll(`${cloud} .tag`).forEach(t => {
         const b = box(t);
         if (b.left < 0 || b.right > W) bad.add(`${t.textContent} off screen`);
@@ -109,68 +109,90 @@ async function run(mode, opts) {
     return [...bad];
   });
   const strays = new Set();
-  const headerLight = () => home.evaluate(() => getComputedStyle(document.querySelector(".wordmark")).color === "rgb(255, 255, 255)");
   for (let i = 0; i < (mode === "desktop" ? 8 : 1); i++) { (await stray()).forEach(x => strays.add(x)); await home.waitForTimeout(250); }
-  check(!await headerLight(), `${mode} home: header is white on the white hero`);
   check(await home.locator(".bar nav a[href^='mailto:']").isVisible(), `${mode} home: no email link in the header`);
 
-  const top = s => home.evaluate(q => document.querySelector(q).getBoundingClientRect().top + scrollY, s);
-  const jump = async y => { await home.evaluate(v => scrollTo({ top: v, behavior: "instant" }), y); await home.waitForTimeout(1300); };
-  if (mode === "desktop") {
-    await jump(await top("#works") - opts.viewport.height);
-    const f = await home.locator("#diveFrame").boundingBox();
-    check(f.width >= opts.viewport.width && f.height >= opts.viewport.height, "desktop home: dive does not fill the screen");
-  }
-  await jump(await top("#works"));
-  check(await headerLight(), `${mode} home: header is not white over the works section`);
-  for (let i = 0; i < (mode === "desktop" ? 8 : 1); i++) { (await stray()).forEach(x => strays.add(x)); await home.waitForTimeout(250); }
   check(!strays.size, `${mode} home: tags: ${[...strays].join(", ")}`);
-  await home.screenshot({ path: `${shots}/${mode}-3-works.png` });
-  await jump(await home.evaluate(() => document.body.scrollHeight));
-  await home.screenshot({ path: `${shots}/${mode}-4-end.png` });
 
-  const links = await home.locator("#indexList a").evaluateAll(x => x.map(e => e.getAttribute("href")));
   const projects = await home.evaluate(() => window.PROJECTS);
-  const ready = projects.filter(p => p.sections.length);
+  const ready = projects.filter(p => p.story.length);
+  const links = await home.locator("#workList .more").evaluateAll(x => x.map(e => e.getAttribute("href")));
   check(links.length === ready.length && links.length > 0, `${mode} home: ${links.length} links for ${ready.length} finished projects`);
-  if (mode === "desktop") {
-    for (let i = 0; i < projects.length; i++) {
-      if (!projects[i].sections.length) continue;
-      await home.locator(`#indexList a[data-slug="${projects[i].slug}"]`).focus();
-      const on = await home.evaluate(() => [...document.querySelectorAll("#indexBg .vid")].findIndex(v => v.classList.contains("is-active")));
-      check(on === i, `desktop home: background does not follow keyboard focus on ${projects[i].name}`);
-    }
-    for (const p of projects) {
-      if (/^(Describe the|How you worked:|What shipped and)/.test(p.sections.map(s => s.body).find(b => /^(Describe the|How you worked:|What shipped and)/.test(b)) || "")) todos.add(`${p.name}: case study still shows the template instructions to visitors`);
-      if (!p.sections.length) todos.add(`${p.name}: case study not written`);
-      if (!p.video) todos.add(`${p.name}: no video`);
-      const n = p.sections.filter(s => !s.image).length;
-      if (n) todos.add(`${p.name}: ${n} of ${p.sections.length} images missing`);
-    }
-  }
+  check(await home.locator("#xpList li").count() > 0, `${mode} home: experience is empty`);
+
+  // read down the whole page, then nothing may be left half faded
+  const readDown = async p => {
+    const h = await p.evaluate(() => document.body.scrollHeight);
+    for (let y = 0; y < h; y += 500) { await p.evaluate(v => scrollTo({ top: v, behavior: "instant" }), y); await p.waitForTimeout(110); }
+    await p.waitForTimeout(1300);
+  };
+  const faded = p => p.evaluate(() => [...document.querySelectorAll(".w")].filter(e => +getComputedStyle(e).opacity < 0.99).map(e => e.textContent).slice(0, 5));
+  await home.locator("#about").scrollIntoViewIfNeeded(); await home.waitForTimeout(500);
+  await home.screenshot({ path: `${shots}/${mode}-2-intro.png` });
+  await readDown(home);
+  const f = await faded(home); check(!f.length, `${mode} home: text left faded: ${f}`);
+  await home.screenshot({ path: `${shots}/${mode}-4-end.png` });
+  await home.locator(".work").first().scrollIntoViewIfNeeded(); await home.waitForTimeout(400);
+  await home.screenshot({ path: `${shots}/${mode}-3-work.png`, fullPage: true });
+
+  // every demo: every tab draws something new, and every control does something
+  await Promise.all(ready.map(async p => {
+    const where = `${mode} ${p.slug} demo`, stage = home.locator(`[data-demo="${p.slug}"]`);
+    check(!(await stage.innerText()).match(/undefined|NaN|\[object/), `${where}: broken text`);
+    const res = await stage.evaluate(el => {
+      const bad = [], html = () => el.querySelector(".screen").innerHTML, tabs = [...el.querySelectorAll("[data-tab]")], seen = new Set();
+      tabs.forEach(t => {
+        t.click(); seen.add(html());
+        const v = el.querySelector(".view");
+        if (v.scrollWidth > v.clientWidth + 1) bad.push(`${t.textContent} is too wide`);
+        if (v.scrollHeight > v.clientHeight + 1) bad.push(`${t.textContent} is cut off`);
+        el.querySelectorAll(".view button").forEach(b => { if (b.getBoundingClientRect().height < 28) bad.push(`"${b.textContent.trim()}" is too small to tap`); });
+        const n = el.querySelectorAll("[data-act]").length;
+        for (let i = 0; i < n; i++) {
+          t.click();
+          const b = el.querySelectorAll("[data-act]")[i];
+          if (!b || b.disabled || b.getAttribute("aria-pressed") === "true") continue;
+          const was = html(), name = b.textContent.trim(); b.click();
+          if (html() === was) bad.push(`"${name}" on ${t.textContent} does nothing`);
+          if (/undefined|NaN|\[object/.test(html())) bad.push(`"${name}" breaks the text`);
+        }
+      });
+      if (seen.size !== tabs.length) bad.push("two tabs look the same");
+      return bad;
+    });
+    check(!res.length, `${where}: ${[...new Set(res)].join("; ")}`);
+  }));
+  const counted = await home.locator("[data-count]").allInnerTexts(), want = ready.flatMap(p => (p.results || []).map(r => r.value));
+  check(counted.join() === want.join(), `${mode} home: result numbers show ${counted}, not ${want}`);
   await home.close();
+
+  if (mode === "desktop") for (const p of projects) {
+    if (!p.story.length) todos.add(`${p.name}: case study not written`);
+    else { if (!p.video) todos.add(`${p.name}: no intro film`); if (!p.results) todos.add(`${p.name}: no confirmed result number`); }
+  }
 
   await Promise.all(links.map(async (href, i) => {
     const where = `${mode} ${ready[i].slug}`;
     const p = await open(ctx, href, where);
     check(await p.locator("#pTitle").innerText() === ready[i].name, `${where}: wrong title`);
-    check(await p.evaluate(() => getComputedStyle(document.querySelector(".wordmark")).color) === "rgb(255, 255, 255)", `${where}: header is not white over the hero`);
     const w = await overflow(p);
     check(!w.length, `${where}: wider than the screen: ${w}`);
-    if (i === 0) await p.screenshot({ path: `${shots}/${mode}-5-project.png` });
-    const cases = p.locator(".case");
-    for (let k = 0; k < await cases.count(); k++) { await cases.nth(k).scrollIntoViewIfNeeded(); await p.evaluate(e => scrollBy({ top: 400, behavior: "instant" })); await p.waitForTimeout(250); }
-    await p.waitForTimeout(1300);
-    const dim = await p.evaluate(() => [...document.querySelectorAll(".case > *")].filter(e => +getComputedStyle(e).opacity < 0.99).length);
-    check(!dim, `${where}: ${dim} blocks never finished fading in`);
-    const tabs = p.locator(".steps button");
-    if (await tabs.count() > 1) {
-      const before = await p.locator(".case").last().locator(".case-media").innerHTML();
-      const tapped = await tabs.last().click({ timeout: 4000 }).then(() => true, () => false);
-      check(tapped && await tabs.last().getAttribute("aria-selected") === "true", `${where}: last step tab cannot be selected`);
-      if (tapped) check(await p.locator(".case").last().locator(".case-media").innerHTML() !== before, `${where}: step tabs change nothing on the page`);
+    await p.waitForTimeout(900);
+    await p.screenshot({ path: `${shots}/${mode}-5-${ready[i].slug}.png` });
+    if (ready[i].video) {
+      const ok = await p.evaluate(async () => { const v = document.querySelector("#pFilm video"); v.muted = true; await v.play().catch(() => {}); await new Promise(r => setTimeout(r, 1200)); const t = v.currentTime; v.pause(); return t > 0 && v.duration > 5; });
+      check(ok, `${where}: intro film does not play`);
     }
-    if (i === 0) await p.screenshot({ path: `${shots}/${mode}-6-case.png` });
+    if (mode !== "phone") for (const [k, b] of ready[i].story.entries()) {
+      await p.locator(".beat").nth(k).evaluate(e => { const r = e.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: "instant" }); });
+      await p.waitForTimeout(700);
+      check(await p.locator("#pStage [data-tab][aria-pressed=true]").getAttribute("data-tab") === String(b.step), `${where}: demo does not follow beat ${k + 1}`);
+      const s = await p.locator("#pStage").boundingBox();
+      check(s.y >= -1 && s.y + s.height <= opts.viewport.height + 1, `${where}: demo is cut off beside beat ${k + 1} (${Math.round(s.y)} to ${Math.round(s.y + s.height)})`);
+      if (k === 1) await p.screenshot({ path: `${shots}/${mode}-6-${ready[i].slug}.png` });
+    }
+    await readDown(p);
+    const f = await faded(p); check(!f.length, `${where}: text left faded: ${f}`);
     check((await p.locator("#pNext").getAttribute("href")) === links[(i + 1) % links.length], `${where}: wrong next link`);
     await p.close();
   }));

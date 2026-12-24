@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body class="bar-light">
+<body>
 
   <header class="bar">
     <a class="wordmark" href="index.html">Ray Lin</a>
@@ -18,18 +18,22 @@
     </nav>
   </header>
 
-  <!-- Hero video + title -->
-  <section class="p-hero" id="pHero">
-    <div class="p-hero-text">
-      <div class="label" id="pLabel" style="color:rgba(255,255,255,.7)"></div>
-      <h1 id="pTitle"></h1>
-      <p id="pTagline"></p>
-    </div>
-  </section>
+  <main>
+    <header class="p-head">
+      <h1 id="pTitle" data-rise></h1>
+      <p id="pLine"></p>
+    </header>
+    <div class="film" id="pFilm"></div>
+    <div id="pResults"></div>
+    <dl class="facts" id="pFacts"></dl>
 
-  <!-- Key facts first, then the case study -->
-  <dl class="facts" id="pFacts"></dl>
-  <main class="p-body" id="pBody"></main>
+    <!-- Short text beside a demo that follows it -->
+    <div class="split">
+      <div id="pBeats"></div>
+      <div class="split-stage"><div class="stage" id="pStage"></div></div>
+    </div>
+    <p class="talk">This is the short version. <a href="mailto:orayo5119@gmail.com">Email me</a> and I’ll walk you through the rest.</p>
+  </main>
 
   <section class="p-next">
     <div class="label">Next project</div>
@@ -44,7 +48,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="data/projects.js"></script>
+  <script src="js/demos.js"></script>
   <script src="js/main.js"></script>
   <script src="js/project.js"></script>
+  <script src="js/motion.js"></script>
 </body>
 </html>

@@ -1,21 +1,3 @@
-/* Shared helper: build a video block, or a placeholder if no file yet */
-function makeVid(project, extraClass = "") {
-  const el = document.createElement("div");
-  el.className = `vid ${extraClass}`;
-  el.style.setProperty("--c1", project.hue[0]);
-  el.style.setProperty("--c2", project.hue[1]);
-  if (project.video) {
-    const v = document.createElement("video");
-    v.src = project.video; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
-    v.setAttribute("aria-hidden", "true");
-    el.appendChild(v);
-  } else {
-    el.classList.add("is-placeholder");
-  }
-  return el;
-}
-window.makeVid = makeVid;
-
 (function () {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mobile = matchMedia("(max-width: 820px)").matches;
@@ -201,47 +183,6 @@ window.makeVid = makeVid;
     addEventListener("scroll", wake, { passive: true });
   }
 
-  /* ── Index: list + background video swap ── */
-  const list = document.getElementById("indexList");
-  const bg = document.getElementById("indexBg");
-  if (list && bg) {
-    const vids = {};
-    const projects = window.PROJECTS || [];
-    const first = projects.find(p => p.sections.length) || projects[0];
-    projects.forEach(p => {
-      const v = makeVid(p); bg.appendChild(v); vids[p.slug] = v;
-      const li = document.createElement("li");
-      const row = `<span class="yr">${p.year}</span><span class="nm">${p.name}</span>
-          <span class="tg">${p.tagline}</span>
-          ${p.result ? `<span class="rs">${p.result.value} ${p.result.label}</span>` : ""}`;
-      // nothing to open until the case study exists, so no link
-      li.innerHTML = p.sections.length
-        ? `<a class="row" href="project.html?p=${p.slug}" data-slug="${p.slug}">${row}</a>`
-        : `<div class="row is-soon">${row}</div>`;
-      list.appendChild(li);
-      if (p === first) v.classList.add("is-active");
-    });
-    const activate = slug => {
-      Object.values(vids).forEach(v => v.classList.remove("is-active"));
-      vids[slug] && vids[slug].classList.add("is-active");
-    };
-    list.addEventListener("pointerover", e => { const a = e.target.closest("a"); a && activate(a.dataset.slug); });
-    list.addEventListener("focusin", e => { const a = e.target.closest("a"); a && activate(a.dataset.slug); });
-
-    // index bg is fixed; only show it while the index section is in view
-    const idx = document.getElementById("works");
-    const io = new IntersectionObserver(([en]) => { bg.style.opacity = en.isIntersecting ? 1 : 0; }, { threshold: 0.02 });
-    bg.style.transition = "opacity .5s"; io.observe(idx);
-  }
-
-  /* ── Dive content: the headline result, in that project's colours ── */
-  const diveTitle = document.getElementById("diveTitle");
-  const lead = (window.PROJECTS || []).find(p => p.result);
-  if (diveTitle && lead) {
-    diveTitle.before(makeVid(lead));
-    diveTitle.innerHTML = `<strong>${lead.result.value}</strong><span>${lead.result.label}, ${lead.name}</span>`;
-  }
-
   // hero: a full ring around the centred name
   tagCloud(document.getElementById("tags"), document.querySelector(".hero-name"), window.TAGS || [],
     (i, c) => {
@@ -252,22 +193,52 @@ window.makeVid = makeVid;
       };
     }, [document.querySelector(".hero-sub"), document.querySelector(".hero-cta")]);
 
-  // works: heading sits bottom-left and the list owns the right column,
-  // so fan the tags up over the open space above the heading only.
-  // On phones the list fills the width, so there is no open space for tags.
-  if (!mobile) tagCloud(document.getElementById("workTags"), document.getElementById("worksHeading"), window.WORK_TAGS || [],
-    (i, c) => {
-      const a = Math.PI * 1.12 + (i / (c.n - 1)) * Math.PI * 0.76;
-      return {
-        px: c.cx + Math.cos(a) * c.rx * 0.88,
-        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.24 + (i % 2) * c.H * 0.06)
-      };
-    }, [document.getElementById("worksHeading"), document.getElementById("indexList")]);
+  /* ── Results: large numbers, shared with the project page ── */
+  window.resultsHTML = p => !p.results ? "" : `<dl class="results">${p.results.map(r => `<div><dt>${r.label}</dt><dd data-count>${r.value}</dd></div>`).join("")}</dl>`;
 
-  /* ── Header: white over colour, ink over white ── */
-  const coloured = [...document.querySelectorAll(".p-hero, .index, #diveFrame")];
-  const wordmark = document.querySelector(".bar .wordmark");
-  // tuck the header away while reading down, bring it back on the way up
+  /* ── Work: one line beside a live demo ── */
+  const work = document.getElementById("workList");
+  (window.PROJECTS || []).forEach(p => {
+    if (!work) return;
+    const el = document.createElement("article");
+    el.className = "work";
+    if (!p.story.length) {
+      el.classList.add("is-soon");
+      el.innerHTML = `<h3>${p.name}</h3><p>${p.line}</p>`;
+    } else {
+      el.innerHTML = `
+        <div class="work-text">
+          <h3><a href="project.html?p=${p.slug}">${p.name}</a></h3>
+          <p class="work-line">${p.line}</p>
+          ${resultsHTML(p)}
+          <a class="more" href="project.html?p=${p.slug}" aria-label="See ${p.name}">See the project</a>
+        </div>
+        <div class="stage" data-demo="${p.slug}"></div>`;
+    }
+    work.appendChild(el);
+  });
+
+  /* ── Experience ── */
+  const xp = document.getElementById("xpList");
+  if (xp) xp.innerHTML = (window.EXPERIENCE || []).map(x => `<li>
+      <span class="xp-place">${x.slug ? `<a href="project.html?p=${x.slug}">${x.place}</a>` : x.place}</span>
+      <span>${x.role}</span><span class="xp-when">${x.when}</span></li>`).join("");
+
+  /* ── Demos: play through once on arrival, then they belong to the visitor ── */
+  document.querySelectorAll("#workList .stage").forEach(el => {
+    const demo = mountDemo(el, el.dataset.demo);
+    if (reduce) return;
+    let timers = [];
+    const stop = () => { timers.forEach(clearTimeout); timers = []; };
+    el.addEventListener("pointerdown", stop); el.addEventListener("keydown", stop); el.addEventListener("focusin", stop);
+    new IntersectionObserver(([e], io) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      for (let i = 1; i < demo.count; i++) timers.push(setTimeout(() => demo.go(i), i * 1100));
+    }, { threshold: 0.6 }).observe(el);
+  });
+
+  /* ── Header: tuck away while reading down, return on the way up ── */
   let lastY = scrollY;
   addEventListener("scroll", () => {
     const y = scrollY;
@@ -276,32 +247,4 @@ window.makeVid = makeVid;
     lastY = y;
   }, { passive: true });
   document.querySelector(".bar").addEventListener("focusin", () => document.body.classList.remove("bar-away"));
-
-  function tintHeader() {
-    const x = wordmark.getBoundingClientRect().left, y = 34; // middle of the bar, even while it is tucked away
-    document.body.classList.toggle("bar-light", coloured.some(el => {
-      const b = el.getBoundingClientRect();
-      return b.left <= x && b.right >= x && b.top <= y && b.bottom >= y;
-    }));
-  }
-
-  /* ── Dive: scale the frame until it fills the viewport ── */
-  const frame = document.getElementById("diveFrame");
-  if (frame && window.gsap && !mobile && !reduce) {
-    gsap.registerPlugin(ScrollTrigger);
-    const fit = () => Math.max(innerWidth / frame.offsetWidth, innerHeight / frame.offsetHeight) * 1.02;
-    gsap.timeline({
-      scrollTrigger: { trigger: "#dive", start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true }
-    })
-    .fromTo(frame, { scale: 0.6 }, { scale: fit, ease: "none", duration: 1 });
-    addEventListener("resize", () => ScrollTrigger.refresh());
-  } else if (frame && window.gsap) {
-    // mobile / reduced motion: gentle fade-in instead of zoom
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.from(frame, { opacity: 0, y: 24, duration: 0.8, scrollTrigger: { trigger: frame, start: "top 85%" } });
-  }
-
-  // the dive frame keeps easing after scrolling stops, so follow the animation frames
-  if (window.gsap) gsap.ticker.add(tintHeader);
-  else { tintHeader(); addEventListener("scroll", tintHeader, { passive: true }); }
 })();

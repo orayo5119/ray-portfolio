@@ -15,6 +15,7 @@
     <a class="wordmark" href="index.html">Ray Lin</a>
     <nav>
       <a href="#works">Work</a>
+      <a href="#about">About</a>
       <a href="mailto:orayo5119@gmail.com">Email</a>
     </nav>
   </header>
@@ -27,29 +28,24 @@
     <a class="btn hero-cta" href="#works">See the work</a>
   </section>
 
-  <!-- 2 · Dive: frame scales up until it fills the screen -->
-  <section class="dive" id="dive">
-    <div class="dive-stage">
-      <div class="dive-frame" id="diveFrame">
-        <!-- filled from the first project with a `result` in data/projects.js -->
-        <div class="dive-title" id="diveTitle"></div>
-      </div>
-    </div>
+  <!-- 2 · Intro -->
+  <section class="intro" id="about">
+    <p data-read>Hi, I’m Ray. I design the places where money, trust and complicated rules meet. I’ve helped U.S. shoppers <a href="project.html?p=mercari">buy from Japan</a>, given <a href="project.html?p=amazon">payments</a> room to grow, and made <a href="project.html?p=cathay">rewards points</a> easy to check. On the side, I tried to fix <a href="project.html?p=waitable">the restaurant queue</a>.</p>
   </section>
 
-  <!-- 3 · Project index -->
-  <section class="index" id="works">
-    <div class="index-bg" id="indexBg"></div>
-    <div class="tags" id="workTags" aria-hidden="true"></div>
-    <div class="index-inner">
-      <div class="index-head">
-        <h2 id="worksHeading">Work</h2>
-      </div>
-      <ul class="index-list" id="indexList"></ul>
-    </div>
+  <!-- 3 · Work, filled from data/projects.js -->
+  <section class="works" id="works">
+    <h2 class="sr">Work</h2>
+    <div id="workList"></div>
   </section>
 
-  <!-- 4 · Contact -->
+  <!-- 4 · Experience -->
+  <section class="xp" id="experience">
+    <h2>Experience</h2>
+    <ul id="xpList"></ul>
+  </section>
+
+  <!-- 5 · Contact -->
   <section class="contact" id="contact">
     <h2>Looking for a senior UX designer?</h2>
     <a class="btn" href="mailto:orayo5119@gmail.com">Email Ray</a>
@@ -63,6 +59,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="data/projects.js"></script>
+  <script src="js/demos.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/motion.js"></script>
 </body>
 </html>
