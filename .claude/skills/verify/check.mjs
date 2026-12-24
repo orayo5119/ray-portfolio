@@ -100,7 +100,7 @@ async function run(mode, opts) {
   // tags on screen and off the text; sampled over time on desktop because they drift
   const stray = () => home.evaluate(() => {
     const box = e => e.getBoundingClientRect(), W = document.documentElement.clientWidth, bad = new Set();
-    for (const [cloud, texts] of [["#tags", [".hero-sub", ".scroll-hint"]], ["#workTags", [".index-head .label", "#worksHeading", "#indexList"]]])
+    for (const [cloud, texts] of [["#tags", [".hero-sub", ".hero-cta"]], ["#workTags", ["#worksHeading", "#indexList"]]])
       document.querySelectorAll(`${cloud} .tag`).forEach(t => {
         const b = box(t);
         if (b.left < 0 || b.right > W) bad.add(`${t.textContent} off screen`);
@@ -131,10 +131,12 @@ async function run(mode, opts) {
 
   const links = await home.locator("#indexList a").evaluateAll(x => x.map(e => e.getAttribute("href")));
   const projects = await home.evaluate(() => window.PROJECTS);
-  check(links.length === projects.length && links.length > 0, `${mode} home: ${links.length} links for ${projects.length} projects`);
+  const ready = projects.filter(p => p.sections.length);
+  check(links.length === ready.length && links.length > 0, `${mode} home: ${links.length} links for ${ready.length} finished projects`);
   if (mode === "desktop") {
     for (let i = 0; i < projects.length; i++) {
-      await home.locator("#indexList a").nth(i).focus();
+      if (!projects[i].sections.length) continue;
+      await home.locator(`#indexList a[data-slug="${projects[i].slug}"]`).focus();
       const on = await home.evaluate(() => [...document.querySelectorAll("#indexBg .vid")].findIndex(v => v.classList.contains("is-active")));
       check(on === i, `desktop home: background does not follow keyboard focus on ${projects[i].name}`);
     }
@@ -149,13 +151,13 @@ async function run(mode, opts) {
   await home.close();
 
   await Promise.all(links.map(async (href, i) => {
-    const where = `${mode} ${projects[i].slug}`;
+    const where = `${mode} ${ready[i].slug}`;
     const p = await open(ctx, href, where);
-    check(await p.locator("#pTitle").innerText() === projects[i].name, `${where}: wrong title`);
-    check(await p.evaluate(() => getComputedStyle(document.querySelector(".back")).color) === "rgb(255, 255, 255)", `${where}: header is not white over the hero`);
+    check(await p.locator("#pTitle").innerText() === ready[i].name, `${where}: wrong title`);
+    check(await p.evaluate(() => getComputedStyle(document.querySelector(".wordmark")).color) === "rgb(255, 255, 255)", `${where}: header is not white over the hero`);
     const w = await overflow(p);
     check(!w.length, `${where}: wider than the screen: ${w}`);
-    if (i === 1) await p.screenshot({ path: `${shots}/${mode}-5-project.png` });
+    if (i === 0) await p.screenshot({ path: `${shots}/${mode}-5-project.png` });
     const cases = p.locator(".case");
     for (let k = 0; k < await cases.count(); k++) { await cases.nth(k).scrollIntoViewIfNeeded(); await p.evaluate(e => scrollBy({ top: 400, behavior: "instant" })); await p.waitForTimeout(250); }
     await p.waitForTimeout(1300);
@@ -168,7 +170,7 @@ async function run(mode, opts) {
       check(tapped && await tabs.last().getAttribute("aria-selected") === "true", `${where}: last step tab cannot be selected`);
       if (tapped) check(await p.locator(".case").last().locator(".case-media").innerHTML() !== before, `${where}: step tabs change nothing on the page`);
     }
-    if (i === 1) await p.screenshot({ path: `${shots}/${mode}-6-case.png` });
+    if (i === 0) await p.screenshot({ path: `${shots}/${mode}-6-case.png` });
     check((await p.locator("#pNext").getAttribute("href")) === links[(i + 1) % links.length], `${where}: wrong next link`);
     await p.close();
   }));

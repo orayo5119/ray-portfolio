@@ -4,10 +4,12 @@ Taken from the site itself. Ray: correct anything that is wrong.
 
 - **Who:** Ray Lin, Senior UX Designer, ten years turning complex business problems into product features people trust.
 - **Work shown:** Walmart (2026, in progress), Mercari Cross Border, Amazon Pay Wallet, Cathay My Rewards, Waitable.
+- **Main visitor:** hiring managers (Ray, 24 Dec 2026). They skim, look for proof, then email.
 - **Contact:** email link.
 
 ## Still to confirm with Ray
 
-- Who the main visitor is (recruiters, design managers, clients) and what they should do next.
+- Résumé and LinkedIn links, if Ray wants them on the site.
+- Exactly what the $22M+ annual revenue figure measures, since it now leads the home page.
 - Which project matters most. The order is currently newest first.
 - What may be shown publicly for each employer, Walmart above all.

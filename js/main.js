@@ -127,6 +127,17 @@ window.makeVid = makeVid;
       n.span.style.left = n.x + "px"; n.span.style.top = n.y + "px";
     }
 
+    // ease overlapping labels apart
+    function separate(k) {
+      nodes.forEach((a, i) => nodes.slice(i + 1).forEach(b => {
+        const ox = a.size.w + b.size.w + 8 - Math.abs(a.x - b.x), oy = a.size.h + b.size.h + 2 - Math.abs(a.y - b.y);
+        if (ox <= 0 || oy <= 0) return;
+        const s = (a.y <= b.y ? 1 : -1) * oy * k;
+        if (a !== hot) [a.x, a.y] = keepClear(a.x, a.y - s, a.size);
+        if (b !== hot) [b.x, b.y] = keepClear(b.x, b.y + s, b.size);
+      }));
+    }
+
     layout();
     addEventListener("resize", layout);
     document.fonts?.ready.then(layout); // text sizes change once the web font arrives
@@ -179,8 +190,9 @@ window.makeVid = makeVid;
         // ease toward target for organic lag
         n.x += (tx - n.x) * ease;
         n.y += (ty - n.y) * ease;
-        draw(n);
       });
+      separate(0.12);
+      nodes.forEach(draw);
       requestAnimationFrame(tick);
     }
 
@@ -194,14 +206,20 @@ window.makeVid = makeVid;
   const bg = document.getElementById("indexBg");
   if (list && bg) {
     const vids = {};
-    (window.PROJECTS || []).forEach((p, i) => {
+    const projects = window.PROJECTS || [];
+    const first = projects.find(p => p.sections.length) || projects[0];
+    projects.forEach(p => {
       const v = makeVid(p); bg.appendChild(v); vids[p.slug] = v;
       const li = document.createElement("li");
-      li.innerHTML = `<a href="project.html?p=${p.slug}" data-slug="${p.slug}">
-          <span class="yr">${p.year}</span><span>${p.name}</span><span class="yr">→</span>
-          <span class="tg">${p.tagline}</span></a>`;
+      const row = `<span class="yr">${p.year}</span><span class="nm">${p.name}</span>
+          <span class="tg">${p.tagline}</span>
+          ${p.result ? `<span class="rs">${p.result.value} ${p.result.label}</span>` : ""}`;
+      // nothing to open until the case study exists, so no link
+      li.innerHTML = p.sections.length
+        ? `<a class="row" href="project.html?p=${p.slug}" data-slug="${p.slug}">${row}</a>`
+        : `<div class="row is-soon">${row}</div>`;
       list.appendChild(li);
-      if (i === 0) v.classList.add("is-active");
+      if (p === first) v.classList.add("is-active");
     });
     const activate = slug => {
       Object.values(vids).forEach(v => v.classList.remove("is-active"));
@@ -216,6 +234,14 @@ window.makeVid = makeVid;
     bg.style.transition = "opacity .5s"; io.observe(idx);
   }
 
+  /* ── Dive content: the headline result, in that project's colours ── */
+  const diveTitle = document.getElementById("diveTitle");
+  const lead = (window.PROJECTS || []).find(p => p.result);
+  if (diveTitle && lead) {
+    diveTitle.before(makeVid(lead));
+    diveTitle.innerHTML = `<strong>${lead.result.value}</strong><span>${lead.result.label}, ${lead.name}</span>`;
+  }
+
   // hero: a full ring around the centred name
   tagCloud(document.getElementById("tags"), document.querySelector(".hero-name"), window.TAGS || [],
     (i, c) => {
@@ -224,7 +250,7 @@ window.makeVid = makeVid;
         px: c.cx + Math.cos(a) * (c.rx + c.W * 0.12 + (i % 3) * c.W * 0.04),
         py: c.cy + Math.sin(a) * (c.ry + c.H * 0.16 + (i % 2) * c.H * 0.06)
       };
-    }, [document.querySelector(".hero-sub"), document.querySelector(".scroll-hint")]);
+    }, [document.querySelector(".hero-sub"), document.querySelector(".hero-cta")]);
 
   // works: heading sits bottom-left and the list owns the right column,
   // so fan the tags up over the open space above the heading only.
@@ -236,13 +262,23 @@ window.makeVid = makeVid;
         px: c.cx + Math.cos(a) * c.rx * 0.88,
         py: c.cy + Math.sin(a) * (c.ry + c.H * 0.24 + (i % 2) * c.H * 0.06)
       };
-    }, [document.querySelector(".index-head .label"), document.getElementById("worksHeading"), document.getElementById("indexList")]);
+    }, [document.getElementById("worksHeading"), document.getElementById("indexList")]);
 
   /* ── Header: white over colour, ink over white ── */
-  const coloured = [...document.querySelectorAll(".p-hero, .index, .index ~ footer, #diveFrame")];
+  const coloured = [...document.querySelectorAll(".p-hero, .index, #diveFrame")];
   const wordmark = document.querySelector(".bar .wordmark");
+  // tuck the header away while reading down, bring it back on the way up
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY;
+    if (Math.abs(y - lastY) < 6) return;
+    document.body.classList.toggle("bar-away", y > lastY && y > 120);
+    lastY = y;
+  }, { passive: true });
+  document.querySelector(".bar").addEventListener("focusin", () => document.body.classList.remove("bar-away"));
+
   function tintHeader() {
-    const m = wordmark.getBoundingClientRect(), x = m.left, y = m.top + m.height / 2;
+    const x = wordmark.getBoundingClientRect().left, y = 34; // middle of the bar, even while it is tucked away
     document.body.classList.toggle("bar-light", coloured.some(el => {
       const b = el.getBoundingClientRect();
       return b.left <= x && b.right >= x && b.top <= y && b.bottom >= y;
@@ -257,8 +293,7 @@ window.makeVid = makeVid;
     gsap.timeline({
       scrollTrigger: { trigger: "#dive", start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true }
     })
-    .fromTo(frame, { scale: 0.6 }, { scale: fit, ease: "none", duration: 1 })
-    .to(".dive-title", { opacity: 0, scale: 1.3, ease: "none", duration: 0.4 }, 0.45);
+    .fromTo(frame, { scale: 0.6 }, { scale: fit, ease: "none", duration: 1 });
     addEventListener("resize", () => ScrollTrigger.refresh());
   } else if (frame && window.gsap) {
     // mobile / reduced motion: gentle fade-in instead of zoom

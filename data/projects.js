@@ -2,13 +2,15 @@
 //  EDIT THIS FILE TO CHANGE CONTENT
 //  Each project drives both the index entry and its detail page.
 //  video: path to an mp4 in assets/video/ (leave "" for placeholder)
+//  result: optional headline outcome, shown on the home page
+//  sections: leave empty and the home page lists the project as in progress
 //  hue:   two colors used for the placeholder gradient
 // ─────────────────────────────────────────────────────────────
 window.PROJECTS = [
   {
     slug: "walmart",
     name: "Walmart",
-    tagline: "New work — details coming soon.",
+    tagline: "In progress. Case study to come.",
     year: "2026",
     role: "Senior UX Designer",
     contributions: "Design, Research",
@@ -17,8 +19,7 @@ window.PROJECTS = [
     metrics: [
       { label: "Status", value: "In progress" }
     ],
-    // Leave empty until the case study is written: the page then shows only the title
-    // and tagline. Copy the challenge / process / solution blocks from a project below.
+    // Copy the challenge / process / solution blocks from a project below when ready.
     sections: [],
     steps: ["1 Overview", "2 Research", "3 Design", "4 Result"]
   },
@@ -31,6 +32,7 @@ window.PROJECTS = [
     contributions: "Design, Research, Strategy",
     video: "",
     hue: ["#E0475B", "#F5A4B8"],
+    result: { value: "$22M+", label: "annual revenue" },
     metrics: [
       { label: "Annual revenue", value: "$22M+" },
       { label: "Contributions", value: "Design, Research" },
