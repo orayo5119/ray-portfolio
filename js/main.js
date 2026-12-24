@@ -28,11 +28,13 @@ window.makeVid = makeVid;
   addEventListener("pointermove", e => { pointer.x = e.clientX; pointer.y = e.clientY; });
   addEventListener("pointerleave", () => { pointer.x = -1e4; pointer.y = -1e4; });
 
-  function tagCloud(host, anchor, tags, place) {
+  function tagCloud(host, anchor, tags, place, avoid = []) {
     // accept a flat array or {group: [tags]} — flatten to {t, g} items
-    const items = Array.isArray(tags)
+    const all = Array.isArray(tags)
       ? tags.map(t => ({ t, g: null }))
       : Object.entries(tags).flatMap(([g, arr]) => arr.map(t => ({ t, g })));
+    // phones only have room for a few, spread evenly around the name
+    const items = mobile ? all.filter((_, i) => i % 3 === 0) : all;
     if (!host || !anchor || !items.length) return;
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
@@ -45,13 +47,19 @@ window.makeVid = makeVid;
       svg.innerHTML = "";
       host.querySelectorAll(".tag").forEach(n => n.remove());
       nodes.length = 0;
+      hot = null; host.classList.remove("has-hot");
       const hostBox = host.getBoundingClientRect(), box = anchor.getBoundingClientRect();
       ctx = {
         W: host.clientWidth, H: host.clientHeight,
         cx: box.left - hostBox.left + box.width / 2,
         cy: box.top - hostBox.top + box.height / 2,
         rx: box.width / 2, ry: box.height / 2,
-        n: items.length
+        n: items.length,
+        // text the tags must not cover, in host coordinates
+        blocks: avoid.filter(Boolean).map(el => {
+          const b = el.getBoundingClientRect();
+          return { l: b.left - hostBox.left, r: b.right - hostBox.left, t: b.top - hostBox.top, b: b.bottom - hostBox.top };
+        })
       };
 
       items.forEach(({ t, g }, i) => {
@@ -60,10 +68,12 @@ window.makeVid = makeVid;
         const span = document.createElement("span");
         span.className = "tag"; span.textContent = t;
         host.appendChild(span);
-        const { px, py } = place(i, ctx);
+        const size = { w: span.offsetWidth / 2, h: span.offsetHeight / 2 };
+        const home = place(i, ctx);
+        const [px, py] = keepClear(home.px, home.py, size);
         // wander phases/speeds vary per tag so the drift looks organic
         const node = {
-          line, span, g, hx: px, hy: py, x: px, y: py,
+          line, span, g, size, hx: px, hy: py, x: px, y: py,
           p1: i * 2.399, p2: i * 1.731 + 1.2,
           s1: 0.11 + (i % 5) * 0.017, s2: 0.09 + (i % 7) * 0.013
         };
@@ -92,6 +102,22 @@ window.makeVid = makeVid;
       });
     }
 
+    // nearest spot that stays on screen and off the protected text
+    function keepClear(x, y, { w, h }) {
+      const GAP = 10;
+      const inX = v => Math.min(Math.max(v, w + GAP), ctx.W - w - GAP);
+      const inY = v => Math.min(Math.max(v, h + GAP), ctx.H - h - GAP);
+      x = inX(x); y = inY(y);
+      ctx.blocks.forEach(b => {
+        const l = b.l - w - GAP, r = b.r + w + GAP, t = b.t - h - GAP, bt = b.b + h + GAP;
+        if (x <= l || x >= r || y <= t || y >= bt) return;
+        const exits = [[l, y], [r, y], [x, t], [x, bt]].filter(([ex, ey]) => ex === inX(ex) && ey === inY(ey));
+        exits.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y));
+        if (exits.length) [x, y] = exits[0];
+      });
+      return [x, y];
+    }
+
     function draw(n) {
       // leader line meets the heading's edge on the ray toward the tag
       const ang = Math.atan2(n.y - ctx.cy, n.x - ctx.cx);
@@ -103,6 +129,7 @@ window.makeVid = makeVid;
 
     layout();
     addEventListener("resize", layout);
+    document.fonts?.ready.then(layout); // text sizes change once the web font arrives
     if (reduce || mobile) return;
 
     const AMP = 0.055;      // wander amplitude, fraction of host size
@@ -148,6 +175,7 @@ window.makeVid = makeVid;
             }
           }
         }
+        [tx, ty] = keepClear(tx, ty, n.size);
         // ease toward target for organic lag
         n.x += (tx - n.x) * ease;
         n.y += (ty - n.y) * ease;
@@ -159,44 +187,6 @@ window.makeVid = makeVid;
     function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
     wake();
     addEventListener("scroll", wake, { passive: true });
-  }
-
-  // hero: a full ring around the centred name
-  tagCloud(document.getElementById("tags"), document.querySelector(".hero-name"), window.TAGS || [],
-    (i, c) => {
-      const a = (i / c.n) * Math.PI * 2 + 0.35;
-      return {
-        px: c.cx + Math.cos(a) * (c.rx + c.W * 0.12 + (i % 3) * c.W * 0.04),
-        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.16 + (i % 2) * c.H * 0.06)
-      };
-    });
-
-  // works: heading sits bottom-left and the list owns the right column,
-  // so fan the tags up over the open space above the heading only
-  tagCloud(document.getElementById("workTags"), document.getElementById("worksHeading"), window.WORK_TAGS || [],
-    (i, c) => {
-      const a = Math.PI * 1.12 + (i / (c.n - 1)) * Math.PI * 0.76;
-      return {
-        px: c.cx + Math.cos(a) * c.rx * 0.88,
-        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.24 + (i % 2) * c.H * 0.06)
-      };
-    });
-
-  /* ── Dive: scale the frame until it fills the viewport ── */
-  const frame = document.getElementById("diveFrame");
-  if (frame && window.gsap && !mobile && !reduce) {
-    gsap.registerPlugin(ScrollTrigger);
-    const fit = () => Math.max(innerWidth / frame.offsetWidth, innerHeight / frame.offsetHeight) * 1.02;
-    gsap.timeline({
-      scrollTrigger: { trigger: "#dive", start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true }
-    })
-    .fromTo(frame, { scale: 0.6 }, { scale: fit, ease: "none", duration: 1 })
-    .to(".dive-title", { opacity: 0, scale: 1.3, ease: "none", duration: 0.4 }, 0.45);
-    addEventListener("resize", () => ScrollTrigger.refresh());
-  } else if (frame && window.gsap) {
-    // mobile / reduced motion: gentle fade-in instead of zoom
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.from(frame, { opacity: 0, y: 24, duration: 0.8, scrollTrigger: { trigger: frame, start: "top 85%" } });
   }
 
   /* ── Index: list + background video swap ── */
@@ -225,4 +215,58 @@ window.makeVid = makeVid;
     const io = new IntersectionObserver(([en]) => { bg.style.opacity = en.isIntersecting ? 1 : 0; }, { threshold: 0.02 });
     bg.style.transition = "opacity .5s"; io.observe(idx);
   }
+
+  // hero: a full ring around the centred name
+  tagCloud(document.getElementById("tags"), document.querySelector(".hero-name"), window.TAGS || [],
+    (i, c) => {
+      const a = (i / c.n) * Math.PI * 2 + 0.35;
+      return {
+        px: c.cx + Math.cos(a) * (c.rx + c.W * 0.12 + (i % 3) * c.W * 0.04),
+        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.16 + (i % 2) * c.H * 0.06)
+      };
+    }, [document.querySelector(".hero-sub"), document.querySelector(".scroll-hint")]);
+
+  // works: heading sits bottom-left and the list owns the right column,
+  // so fan the tags up over the open space above the heading only.
+  // On phones the list fills the width, so there is no open space for tags.
+  if (!mobile) tagCloud(document.getElementById("workTags"), document.getElementById("worksHeading"), window.WORK_TAGS || [],
+    (i, c) => {
+      const a = Math.PI * 1.12 + (i / (c.n - 1)) * Math.PI * 0.76;
+      return {
+        px: c.cx + Math.cos(a) * c.rx * 0.88,
+        py: c.cy + Math.sin(a) * (c.ry + c.H * 0.24 + (i % 2) * c.H * 0.06)
+      };
+    }, [document.querySelector(".index-head .label"), document.getElementById("worksHeading"), document.getElementById("indexList")]);
+
+  /* ── Header: white over colour, ink over white ── */
+  const coloured = [...document.querySelectorAll(".p-hero, .index, .index ~ footer, #diveFrame")];
+  const wordmark = document.querySelector(".bar .wordmark");
+  function tintHeader() {
+    const m = wordmark.getBoundingClientRect(), x = m.left, y = m.top + m.height / 2;
+    document.body.classList.toggle("bar-light", coloured.some(el => {
+      const b = el.getBoundingClientRect();
+      return b.left <= x && b.right >= x && b.top <= y && b.bottom >= y;
+    }));
+  }
+
+  /* ── Dive: scale the frame until it fills the viewport ── */
+  const frame = document.getElementById("diveFrame");
+  if (frame && window.gsap && !mobile && !reduce) {
+    gsap.registerPlugin(ScrollTrigger);
+    const fit = () => Math.max(innerWidth / frame.offsetWidth, innerHeight / frame.offsetHeight) * 1.02;
+    gsap.timeline({
+      scrollTrigger: { trigger: "#dive", start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true }
+    })
+    .fromTo(frame, { scale: 0.6 }, { scale: fit, ease: "none", duration: 1 })
+    .to(".dive-title", { opacity: 0, scale: 1.3, ease: "none", duration: 0.4 }, 0.45);
+    addEventListener("resize", () => ScrollTrigger.refresh());
+  } else if (frame && window.gsap) {
+    // mobile / reduced motion: gentle fade-in instead of zoom
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.from(frame, { opacity: 0, y: 24, duration: 0.8, scrollTrigger: { trigger: frame, start: "top 85%" } });
+  }
+
+  // the dive frame keeps easing after scrolling stops, so follow the animation frames
+  if (window.gsap) gsap.ticker.add(tintHeader);
+  else { tintHeader(); addEventListener("scroll", tintHeader, { passive: true }); }
 })();

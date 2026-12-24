@@ -20,8 +20,7 @@
     const media = s.image ? `<img src="${s.image}" alt="${s.title} — ${p.name}">`
                           : `<span class="ph">${s.title} image</span>`;
     const steps = n === p.sections.length - 1 && p.steps
-      ? `<div class="steps" role="tablist">${p.steps.map((st, k) =>
-          `<button role="tab" class="${k === 0 ? "is-on" : ""}" aria-selected="${k === 0}">${st}</button>`).join("")}</div>`
+      ? `<ol class="steps">${p.steps.map(st => `<li>${st}</li>`).join("")}</ol>`
       : "";
     const metrics = n === p.sections.length - 1
       ? `<div class="metrics">${p.metrics.map(m => `<div><span>${m.label}</span><span>${m.value}</span></div>`).join("")}</div>`
@@ -35,13 +34,6 @@
         ${steps}${metrics}
       </div>`;
     body.appendChild(sec);
-  });
-
-  // step tabs: purely visual for now — later each tab can swap the image
-  body.addEventListener("click", e => {
-    const b = e.target.closest(".steps button"); if (!b) return;
-    b.parentElement.querySelectorAll("button").forEach(x => { x.classList.remove("is-on"); x.setAttribute("aria-selected", "false"); });
-    b.classList.add("is-on"); b.setAttribute("aria-selected", "true");
   });
 
   const next = P[(i + 1) % P.length];

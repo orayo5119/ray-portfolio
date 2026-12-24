@@ -17,11 +17,9 @@ window.PROJECTS = [
     metrics: [
       { label: "Status", value: "In progress" }
     ],
-    sections: [
-      { kind: "challenge", title: "Challenge", body: "Describe the business problem and the user pain in two or three sentences.", image: "" },
-      { kind: "process",   title: "Process",   body: "How you worked: research, partners, iterations, what you tested.", image: "" },
-      { kind: "solution",  title: "Solution",  body: "What shipped and what changed for users and the business.", image: "" }
-    ],
+    // Leave empty until the case study is written: the page then shows only the title
+    // and tagline. Copy the challenge / process / solution blocks from a project below.
+    sections: [],
     steps: ["1 Overview", "2 Research", "3 Design", "4 Result"]
   },
   {
