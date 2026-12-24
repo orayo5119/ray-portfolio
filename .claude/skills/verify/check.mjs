@@ -182,6 +182,9 @@ async function run(mode, opts) {
     if (ready[i].video) {
       const ok = await p.evaluate(async () => { const v = document.querySelector("#pFilm video"); v.muted = true; await v.play().catch(() => {}); await new Promise(r => setTimeout(r, 1200)); const t = v.currentTime; v.pause(); return t > 0 && v.duration > 5; });
       check(ok, `${where}: intro film does not play`);
+      // the films run at 1.7 to 2 words a second, pauses included; much faster means the end is missing
+      const [secs, words] = await p.evaluate(() => [document.querySelector("#pFilm video").duration, document.querySelector("#pFilm details p").textContent.split(/\s+/).length]);
+      check(secs > words / 2.1, `${where}: intro film looks cut off: ${secs.toFixed(1)}s for ${words} words`);
     }
     if (mode !== "phone") for (const [k, b] of ready[i].story.entries()) {
       await p.locator(".beat").nth(k).evaluate(e => { const r = e.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: "instant" }); });

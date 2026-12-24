@@ -9,5 +9,5 @@ Direction set by Ray on 24 Dec 2026: simple and straightforward, with product UI
 - **Project page:** title, one line, intro film if there is one, big result, role facts, then short beats on the left with the demo pinned on the right and following along. Phones show the demo first, then the text.
 - **Demos:** `js/demos.js`. Redrawn with sample data and labelled that way. Every control does something real.
 - **Results:** large numbers that count up once. Confirmed numbers only.
-- **Films:** under 30 seconds, captions on screen, transcript below, AI voice labelled.
+- **Films:** under 30 seconds, captions on screen, transcript below, AI voice labelled. Made with `tools/make-film.mjs` (Mercari came from an earlier version of it).
 - **Motion:** `js/motion.js`, GSAP 3.12.5 with ScrollTrigger. Intro words darken while reading, headings rise once. Reduced motion turns all of it off.

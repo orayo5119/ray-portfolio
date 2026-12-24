@@ -39,10 +39,15 @@ window.PROJECTS = [
     hue: "#E08A1E",
     did: ["Design", "Systems"],
     steps: ["Wallet", "Add method", "Manage", "Default"],
+    video: {
+      src: "assets/video/amazon-intro.mp4",
+      poster: "assets/video/amazon-intro.jpg",
+      transcript: "Payment methods lived in scattered settings pages. Every new product meant another bolt-on. So I audited every entry point, and defined one wallet model. New payment types plug into the same card pattern. I tested it with product teams first, then with users. One wallet, with room to grow."
+    },
     story: [
       { step: 0, title: "Payment methods were scattered.", body: "They lived across settings pages that couldn’t take new products without another bolt-on.", tip: "Open a card." },
       { step: 1, title: "One card pattern for everything.", body: "I audited every entry point and defined a wallet model that new payment types plug into.", tip: "Add a new type and watch it fit." },
-      { step: 3, title: "Tested with teams, then with users.", body: "Internal product teams checked the model first, because they would build on it.", tip: "Change the default." }
+      { step: 3, title: "Tested with teams, then with users.", body: "I validated the model with internal product teams before taking it to users.", tip: "Change the default." }
     ]
   },
   {
@@ -54,6 +59,11 @@ window.PROJECTS = [
     hue: "#0F9D8A",
     did: ["Design", "Research"],
     steps: ["Home", "Points", "Services", "Redeem"],
+    video: {
+      src: "assets/video/cathay-intro.mp4",
+      poster: "assets/video/cathay-intro.jpg",
+      transcript: "Members opened the app to see their points, and left. Promotions were buried, and rarely seen. So I interviewed members, and prototyped three layouts. Points come first, then a clear row of services. Checking is effortless, and services earn a second look."
+    },
     story: [
       { step: 1, title: "Members checked their points and left.", body: "Promotions were buried and rarely seen.", tip: "Look at the balance." },
       { step: 2, title: "Points first. Then a reason to stay.", body: "The balance leads, followed by a short row of services that is easy to scan.", tip: "Pick a service." },
@@ -69,6 +79,11 @@ window.PROJECTS = [
     hue: "#5B4BE0",
     did: ["Product", "Design"],
     steps: ["Join", "Estimate", "Notify", "Seat"],
+    video: {
+      src: "assets/video/waitable-intro.mp4",
+      poster: "assets/video/waitable-intro.jpg",
+      transcript: "Long queues frustrate guests. And restaurants can’t tell who will actually show up. So I watched queues in person, interviewed hosts, and tested a prototype with both sides. Guests join from anywhere, and get a live estimate. When the table is ready, they get a message. And hosts see a real queue."
+    },
     story: [
       { step: 0, title: "Nobody knew who would show up.", body: "Long queues frustrate guests and leave restaurants guessing.", tip: "Choose a party size and join." },
       { step: 1, title: "Wait from anywhere.", body: "Guests get a live estimate instead of standing in line.", tip: "Move the queue along." },
