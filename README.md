@@ -1,31 +1,16 @@
-# Ray Lin — Portfolio
+# Ray Lin portfolio
 
-Static site, no build step. Open `index.html` or deploy to GitHub Pages.
+Live at https://orayo5119.github.io/ray-portfolio/
 
-## Structure
-- `index.html` — hero → zoom dive → project index
-- `project.html?p=<slug>` — one template for every project
-- `data/projects.js` — **all content lives here** (names, copy, metrics, video paths)
-- `css/style.css` — tokens + layout
-- `js/main.js`, `js/project.js` — motion and rendering
-- `assets/video/`, `assets/img/` — drop media here, then reference it in `data/projects.js`
+A static site with no build step. Open `index.html` to view it.
 
-## Videos
-Until you have real footage, each project shows an animated gradient placeholder.
-To use a temporary video, download a free muted clip (Pexels / Mixkit / Coverr), save it as
-`assets/video/<slug>.mp4`, and set `video: "assets/video/<slug>.mp4"` for that project.
-Keep clips under ~8 MB and 10 s for fast loads.
+- `data/projects.js`: all content. Projects, results, experience, film transcripts and tags.
+- `js/demos.js`: the working project demos, redrawn with sample data.
+- `js/main.js`, `js/project.js`, `js/motion.js`: home page, project page and animation.
+- `css/style.css`: styles.
+- `assets/`: films, tab icon and the image shown when the link is shared.
+- `tools/make-film.mjs`: makes a project film from its transcript.
 
-## Deploy to GitHub Pages
-```bash
-cd ray-portfolio
-git init && git add . && git commit -m "Portfolio skeleton"
-gh repo create ray-portfolio --public --source=. --push
-gh api -X POST repos/orayo5119/ray-portfolio/pages -f source[branch]=main -f source[path]=/
-```
-Site URL: https://orayo5119.github.io/ray-portfolio/
-(Or: repo Settings → Pages → Source: main / root.)
+Check it in a real browser: `node .claude/skills/verify/check.mjs <screenshot-folder>`
 
-## Iterating with Claude
-- Claude Code: `cd ray-portfolio && claude` then ask for changes to any file.
-- Claude in Chrome: open the GitHub Pages URL and describe what to adjust.
+GitHub Pages publishes whatever is on `master`.

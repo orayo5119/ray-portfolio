@@ -6,4 +6,5 @@
 4. [x] **New direction (24 Dec 2026).** Short intro, experience list, interactive demos, big result numbers, short side-by-side project pages, first intro film.
 5. [ ] **Content only Ray has.** Result numbers for Amazon Pay, Cathay and Waitable, and real screens to redraw from. Ray will add the new Walmart project later; it stays listed as in progress until then.
 6. [x] **Films for the other projects.** All four have one. To change a film, edit its transcript in `data/projects.js` and run `tools/make-film.mjs`.
-7. [ ] **Review and launch.** Code review, performance, sharing preview, then publish.
+7. [x] **Review and launch** (24 Dec 2026, without result numbers, as Ray asked). Sharing preview, tab icon, speed check, then `master`.
+8. [ ] **After launch.** The new Walmart project, result numbers, and real screens to redraw from.
